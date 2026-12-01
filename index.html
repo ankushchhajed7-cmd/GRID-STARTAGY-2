@@ -17,6 +17,7 @@
 <title>S6 LIVE</title>
 <!--
   S6 LIVE v2.1.0 (2026-11-27) — PERSONAL FX v9.0 Strategy 6 (hedge ladder) ka mobile monitor (PWA).
+  v2.5.1: EA v10.6 - lock chalu 1.2 sahi (pehle 2).
   v2.5.0: EA v10.1 (S6 naya plan): sahi settings tp/net/basket/cycle = $2, main lot = 1 x hedge lot (0.01),
           version hint v10.1, CHECK me 'doosra BUY' setting.
   v2.3.1: user ne EA v9.1+ hataya (v9.0 se nayi shuruaat) - v2.4.0 ke v9.1 wale badlav wapas: CHECK me lock
@@ -151,7 +152,7 @@ textarea{width:100%;min-height:70px;border-radius:12px;border:1px solid var(--pk
 <div id="toast"></div>
 <script>
 'use strict';
-const VER='2.5.0';
+const VER='2.5.1';
 const DEF_FB='https://forexdiagnosis-default-rtdb.asia-southeast1.firebasedatabase.app';
 const LS='s6live_cfg', LSC='s6live_cache';
 const $=id=>document.getElementById(id);
@@ -432,7 +433,7 @@ async function saveSetup(){
 
 
 /* ---------- v2.1.0: 🩺 CHECK ---------- */
-const WANT={strat:[6,'Strategy'],sl:[60,'Basket SL $'],arm:[2,'Lock चालू (+$)'],lock:[1,'Lock बंद (+$)'],ahead:[5,'Pending आगे'],net:[2,'Net (पक्का+खुले) $'],
+const WANT={strat:[6,'Strategy'],sl:[60,'Basket SL $'],arm:[1.2,'Lock चालू (+$)'],lock:[1,'Lock बंद (+$)'],ahead:[5,'Pending आगे'],net:[2,'Net (पक्का+खुले) $'],
   tp:[2,'Main TP $ / 0.01'],gap:[3,'Gap $'],hlot:[0.01,'Hedge lot'],basket:[2,'Basket TP $'],cycle:[2,'Cycle TP $'],b2:[1,'दूसरा BUY (1 = चालू)']};
 function ruleOf(L,c){
   if(c.net>0&&L.net>=c.net)return 'Net '+usd(L.net)+' ≥ +$'+c.net;
