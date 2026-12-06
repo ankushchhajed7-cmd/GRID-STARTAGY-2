@@ -17,6 +17,9 @@
 <title>S6 LIVE</title>
 <!--
   S6 LIVE v2.1.0 (2026-11-27) — PERSONAL FX v9.0 Strategy 6 (hedge ladder) ka mobile monitor (PWA).
+  v2.7.0: 🧾 LOG tab (EA v10.94): din chuno -> har trade khula / band, har pending (BUY LIMIT bhi) laga / bhara / hata,
+          EA ki mukhya lines (PEHLA hedge, LOCK, UPAR, jodi), har 60 sec HAAL. Cycle chuno to sirf us cycle ka log.
+          Experts tab ka screenshot bhejne ki zaroorat nahi.
   v2.6.1: EA v10.93 - 2 SELL (hedge) khule hon to upar wala naya trade 0.02: 🎯 card me 'agla upar trade kitne lot ka',
           niyam card me USER NIYAM line (hb cfg kfh / ugap / u2).
   v2.6.0: LIVE me 🎯 SAB BAND KAHAN - kis bhaav par saare trade band (net band / trail lock) aur kis par Basket SL.
@@ -126,9 +129,10 @@ input{width:100%;height:44px;border-radius:12px;border:1px solid var(--pkS);padd
 .rail em{position:absolute;top:-10px;font-style:normal;font-size:10px;font-weight:700;transform:translateX(-50%);white-space:nowrap;color:var(--mut)}
 .empty{text-align:center;padding:26px 10px;color:var(--mut);font-size:13px;line-height:1.7}
 .demo{background:var(--amL);color:var(--am);border:1px solid rgba(217,130,0,.35);border-radius:12px;padding:8px 12px;font-size:12px;font-weight:700;margin-bottom:10px;text-align:center}
-nav.bn{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:min(520px,100%);display:grid;grid-template-columns:repeat(6,1fr);gap:3px;padding:10px 8px calc(10px + env(safe-area-inset-bottom));background:rgba(255,247,251,.92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line)}
+nav.bn{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:min(520px,100%);display:grid;grid-template-columns:repeat(7,1fr);gap:2px;padding:10px 6px calc(10px + env(safe-area-inset-bottom));background:rgba(255,247,251,.92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line)}
 nav.bn button{border:0;background:transparent;color:var(--mut);font-family:inherit;font-size:10.5px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;border-radius:12px}
 nav.bn button b{font-size:18px;font-weight:400}
+.cyw{display:flex;flex-wrap:wrap;gap:6px}.cyw button{border:1px solid var(--line);background:#fff;border-radius:10px;padding:6px 8px;font-family:inherit;font-size:11.5px;font-weight:700;white-space:nowrap;color:inherit}.cyw button.on{background:var(--pkL);color:var(--pk2);border-color:var(--pk2)}
 nav.bn button.on{color:var(--pk2);background:var(--pkL)}
 .ban{display:flex;align-items:center;gap:8px;border-radius:14px;padding:9px 12px;font-size:12.5px;font-weight:800;margin-bottom:10px;cursor:pointer;border:1px solid}
 .ban.g{background:var(--gL);color:var(--g);border-color:rgba(14,159,110,.3)}
@@ -166,7 +170,7 @@ textarea{width:100%;min-height:70px;border-radius:12px;border:1px solid var(--pk
 <div id="toast"></div>
 <script>
 'use strict';
-const VER='2.6.1';
+const VER='2.7.0';
 const DEF_FB='https://forexdiagnosis-default-rtdb.asia-southeast1.firebasedatabase.app';
 const LS='s6live_cfg', LSC='s6live_cache';
 const $=id=>document.getElementById(id);
@@ -218,7 +222,7 @@ function demoData(){
 
 async function load(full){
   if(DEMO){demoData();if(!ST.notes){ST.notes={};SEED.concat(SEED2,SEED3).forEach((x,i)=>ST.notes[x[0]]=seedObj(x,i*60))}
-    ST.err='';ST.at=Date.now();trackHits();render();return}
+    ST.err='';ST.at=Date.now();trackHits();if(!LG.list.length)demoLog();render();return}
   if(!base()){ST.err='Firebase URL नहीं';render();return}
   try{
     const [hb,live]=await Promise.all([get('hb'),get('live')]);
@@ -230,6 +234,7 @@ async function load(full){
       ST.cycles=Object.values(cy||{}).sort((a,b)=>b.end-a.end);
       try{ST.notes=await get('notes')||{};await seedNotes()}catch(e){}
     }
+    if(CFG.tab==='log'&&(full||Date.now()-LG.at>10000))await loadLog();   // v2.7.0
     if(full||Date.now()-ST.vpsAt>60000){
       ST.vpsAt=Date.now();
       try{ST.vps=await getRaw('copytrade/vps');ST.vpsErr=''}catch(e){ST.vpsErr=e.message}
@@ -669,7 +674,51 @@ function vNotes(){
       :'<div class="empty">कोई point नहीं</div>'}
     <div class="note" style="margin-top:8px">हाल बदलने के लिए बटन दबाओ: खुला → अगले version में → हो गया। Firebase में सेव होता है, नया version बनाते समय यही सूची देखी जाएगी।</div></div>`;
 }
-const TABS=[['live','📡','LIVE'],['ladder','🪜','LADDER'],['risk','⚠️','RISK'],['history','📜','HISTORY'],['check','🩺','CHECK'],['setup','⚙️','SETUP']];
+const TABS=[['live','📡','LIVE'],['ladder','🪜','LADDER'],['risk','⚠️','RISK'],['history','📜','HISTORY'],['log','🧾','LOG'],['check','🩺','CHECK'],['setup','⚙️','SETUP']];
+/* ---------- v2.7.0 🧾 LOG (EA v10.94: log/<IST din>/) ---------- */
+const LG={day:'',list:[],at:0,err:'',f:CFG.lf||'all',cy:''};
+const istDay=t=>new Date(t+19800000).toISOString().slice(0,10).replace(/-/g,'');
+const hms=t=>new Date(t).toLocaleTimeString('en-GB',{...IST,hour12:false});
+async function loadLog(){
+  if(!LG.day)LG.day=istDay(Date.now());
+  LG.at=Date.now();
+  try{const o=await get('log/'+LG.day);LG.list=Object.values(o||{}).sort((a,b)=>b.t-a.t);LG.err=''}catch(e){LG.err=e.message}
+}
+function demoLog(){
+  const n=Date.now(),L=(s,k,m,x)=>Object.assign({t:n-s*1000,k,s:'BTCUSDm',m},x||{});LG.day=istDay(n);
+  LG.list=[L(30,'H','HAAL BTCUSDm bhaav 45150.10 | khule $-44.82 | pakka $2.00 | net $-42.82 | hedge 2 | upar 1'),
+    L(95,'L','PERSONAL FX S6: UPAR trade pending BUY BTCUSDm @ 45580.79 lot 0.02 (2 hedge khule) (aakhri 45280.79 + $3.00)'),
+    L(100,'D','KHULA BUY 0.02 BTCUSDm @ 45280.79 #9012 [PFX6U]',{io:'in',d:'BUY'}),
+    L(400,'D','BAND BUY 0.01 BTCUSDm @ 45177.02 #9001 $2.20 [PFX6] (EA)',{io:'out',d:'BUY',pl:2.2}),
+    L(900,'L','PERSONAL FX S6: UPAR LOCK chalu BTCUSDm #9001 $3.23 -> kam se kam +$2.00'),
+    L(3600,'O','PENDING BHARA SELL STOP 0.01 BTCUSDm @ 42557.02 #8990 [PFX6H]'),
+    L(7200,'L','PERSONAL FX S6: PEHLA hedge (pakka, akela band nahi) BTCUSDm #8801 @ 43413.71'),
+    L(9000,'D','KHULA BUY 0.01 BTCUSDm @ 43757.02 #8800',{io:'in',d:'BUY'}),
+    L(9100,'O','PENDING LAGA BUY LIMIT 0.01 BTCUSDm @ 43757.02 #8799 (haath)')];LG.at=n}
+function lgIcon(x){
+  if(x.k==='D')return x.io==='in'?(x.d==='BUY'?'🟢':'🔴'):((+x.pl||0)>=0?'✅':'❌');
+  return {O:'⏳',L:'🤖',E:'📣',H:'📊'}[x.k]||'•';
+}
+function lgDays(){const a=[];for(let i=0;i<7;i++)a.push(istDay(Date.now()-i*864e5));return a}
+function vLog(){
+  if(!LG.day)LG.day=istDay(Date.now());
+  const dayLbl=d=>d.slice(6,8)+'/'+d.slice(4,6);
+  let h=`<div class="seg">${lgDays().map(d=>`<button class="${LG.day===d?'on':''}" onclick="LG.day='${d}';LG.cy='';LG.list=[];LG.at=0;render();${DEMO?'':'loadLog().then(render)'}">${dayLbl(d)}</button>`).join('')}</div>`;
+  h+=`<div class="seg">${[['all','सब'],['trade','Trade'],['ea','EA'],['haal','HAAL']].map(([k,l])=>`<button class="${LG.f===k?'on':''}" onclick="LG.f='${k}';CFG.lf='${k}';saveCfg();render()">${l}</button>`).join('')}</div>`;
+  const cys=(ST.cycles||[]).filter(c=>istDay(c.start)===LG.day||istDay(c.end)===LG.day);
+  if(cys.length)h+=`<div class="card"><h3>Cycle चुनो (सिर्फ़ उसका log)</h3><div class="cyw">
+    <button class="${!LG.cy?'on':''}" onclick="LG.cy='';render()">पूरा दिन</button>${cys.map(c=>`<button class="${LG.cy==c.start+'_'+c.end?'on':''}" onclick="LG.cy='${c.start}_${c.end}';render()">${hm(c.start)}–${hm(c.end)} ${esc(c.dir)} <span class="${cls(c.pl)}">${usd(c.pl)}</span></button>`).join('')}</div></div>`;
+  let L=LG.list;
+  const fk={trade:['D','O'],ea:['L','E'],haal:['H']}[LG.f];if(fk)L=L.filter(x=>fk.includes(x.k));
+  if(LG.cy){const [a,b]=LG.cy.split('_').map(Number);L=L.filter(x=>x.t>=a-120000&&x.t<=b+120000)}
+  if(LG.err)h+=`<div class="card"><div class="empty">⚠️ ${esc(LG.err==='PERM'?'Firebase ने मना किया — SETUP में Firebase Auth':LG.err)}</div></div>`;
+  if(!L.length)return h+`<div class="card"><div class="empty">${LG.at?'इस दिन / filter में कोई log नहीं।<br>EA v10.94 (S6_LogOn = true) चालू होने के बाद से log बनता है।':'Log ला रहे हैं…'}</div></div>`;
+  h+=`<div class="card"><h3>🧾 ${L.length} line · नया ऊपर</h3>${L.slice(0,600).map(x=>`<div style="display:grid;grid-template-columns:62px 20px 1fr;gap:4px;padding:5px 0;border-bottom:1px solid var(--line);font-size:12px;align-items:start">
+    <span class="mono" style="color:var(--mut)">${hms(x.t)}</span><span>${lgIcon(x)}</span><span style="word-break:break-word">${esc(String(x.m||'').replace(/^PERSONAL FX S6:? ?/,''))}</span></div>`).join('')}
+    <div class="note" style="margin-top:6px">⏳ pending · 🟢🔴 trade खुला · ✅❌ trade बंद · 🤖 EA का फ़ैसला · 📣 push · 📊 हर 60 sec हाल। समय IST। ${S6LogHint()}</div></div>`;
+  return h;
+}
+function S6LogHint(){const v=ST.hb&&ST.hb.v;return v&&parseFloat(v)<10.94?'⚠️ EA v'+esc(v)+' — log के लिए v10.94 लगाओ।':''}
 function render(){
   status();
   const ae=document.activeElement;if(ae&&ae.id==='nTxt'&&CFG.tab==='check')return;   // likhte waqt dobara na banao
@@ -681,7 +730,7 @@ function render(){
     else if(!ST.hb)h+=`<div class="card"><div class="empty">EA का data अभी नहीं आया।<br>PERSONAL FX v10.1 (Strategy 6, S6_LiveOn = true) चालू करो।<br>SETUP में key "${esc(CFG.key)}" जाँचो।</div></div>`;
   }
   if(CFG.tab!=='setup')h+=banner();
-  h+=({live:vLive,ladder:vLadder,risk:vRisk,history:vHistory,check:vCheck,setup:vSetup}[CFG.tab]||vLive)();
+  h+=({live:vLive,ladder:vLadder,risk:vRisk,history:vHistory,log:vLog,check:vCheck,setup:vSetup}[CFG.tab]||vLive)();
   $('main').innerHTML=h;
 }
 let timer=null;
