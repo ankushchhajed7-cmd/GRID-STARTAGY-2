@@ -17,6 +17,8 @@
 <title>S6 LIVE</title>
 <!--
   S6 LIVE v2.1.0 (2026-11-27) — PERSONAL FX v9.0 Strategy 6 (hedge ladder) ka mobile monitor (PWA).
+  v2.6.0: LIVE me 🎯 SAB BAND KAHAN - kis bhaav par saare trade band (net band / trail lock) aur kis par Basket SL.
+          EA v10.92 ka apna hisaab (live 'tg'); purane EA par app khud seedhi line se nikaalta hai.
   v2.5.1: EA v10.6 - lock chalu 1.2 sahi (pehle 2).
   v2.5.0: EA v10.1 (S6 naya plan): sahi settings tp/net/basket/cycle = $2, main lot = 1 x hedge lot (0.01),
           version hint v10.1, CHECK me 'doosra BUY' setting.
@@ -110,6 +112,16 @@ input{width:100%;height:44px;border-radius:12px;border:1px solid var(--pkS);padd
 .btn.gh{background:#fff;border:1px solid var(--pkS);color:var(--pk3)}
 .btns{display:flex;gap:8px;margin-top:14px}.btns .btn{flex:1}
 .note{font-size:12px;color:var(--mut);line-height:1.6}
+.band{border-radius:14px;padding:10px 12px;margin-top:8px;border:1px solid var(--line)}
+.band.g{background:var(--gL);border-color:rgba(14,159,110,.35)}.band.r{background:var(--rL);border-color:rgba(215,38,61,.3)}
+.band .k{font-size:12px;font-weight:700}.band.g .k{color:var(--g)}.band.r .k{color:var(--r)}
+.band .px{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-top:2px}
+.band .px b{font-size:24px;font-weight:700}.band .px span{font-size:12px;font-weight:700;text-align:right}
+.rail{position:relative;height:30px;margin:12px 4px 2px}
+.rail .ln{position:absolute;left:0;right:0;top:13px;height:4px;border-radius:4px;background:linear-gradient(90deg,var(--r),#f3c4cc 50%,var(--g))}
+.rail .rv .ln{background:linear-gradient(90deg,var(--g),#bfe9d6 50%,var(--r))}
+.rail i{position:absolute;top:6px;width:4px;height:18px;margin-left:-2px;border-radius:3px;background:var(--ink,#2a0f1f)}
+.rail em{position:absolute;top:-10px;font-style:normal;font-size:10px;font-weight:700;transform:translateX(-50%);white-space:nowrap;color:var(--mut)}
 .empty{text-align:center;padding:26px 10px;color:var(--mut);font-size:13px;line-height:1.7}
 .demo{background:var(--amL);color:var(--am);border:1px solid rgba(217,130,0,.35);border-radius:12px;padding:8px 12px;font-size:12px;font-weight:700;margin-bottom:10px;text-align:center}
 nav.bn{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:min(520px,100%);display:grid;grid-template-columns:repeat(6,1fr);gap:3px;padding:10px 8px calc(10px + env(safe-area-inset-bottom));background:rgba(255,247,251,.92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line)}
@@ -152,7 +164,7 @@ textarea{width:100%;min-height:70px;border-radius:12px;border:1px solid var(--pk
 <div id="toast"></div>
 <script>
 'use strict';
-const VER='2.5.1';
+const VER='2.6.0';
 const DEF_FB='https://forexdiagnosis-default-rtdb.asia-southeast1.firebasedatabase.app';
 const LS='s6live_cfg', LSC='s6live_cache';
 const $=id=>document.getElementById(id);
@@ -188,14 +200,15 @@ async function get(path,q){const r=await fetch(url(path,q),{cache:'no-store'});i
 function demoData(){
   const now=Date.now(),o=3571.48,b=3559.2;
   ST.hb={at:now,v:'10.1',strat:6,ta:true,ea:true,conn:true,ping:38,ml:2490.5,fm:4768.3,liveOn:true,push:5,manual:true,bal:4980.85,eq:4968.1,cur:'USD',demo:true,
-    cfg:{tp:2,gap:3,hlot:0.01,basket:2,cycle:2,net:2,sl:60,lock:1,arm:2,ahead:5,b2:1},
+    cfg:{tp:2,gap:3,hlot:0.01,basket:2,cycle:2,net:2,sl:60,lock:1,arm:2,ahead:5,b2:1,trail:2,tgap:0.5,tmin:1.5},
     errs:[{t:now-42*60e3,m:'pending FAIL level 6 XAUUSDm @ 3553.480 [10016] Invalid stops'},{t:now-3*3600e3,m:'Firebase WebRequest error 5203'}],
     haal:Array.from({length:30},(_,i)=>({t:now-i*10e3,s:'XAUUSDm',o:+(-6.4+i*0.11).toFixed(2),b:2.1,n:+(-4.3+i*0.11).toFixed(2),h:4}))};
   ST.vps={v:'1.07',at:Math.round(now/1000)-70,commit:'303971f',err:'',terms:[{name:'MetaTrader 5 EXNESS',run:true,files:[{f:'PERSONAL FX v10.1 - GRID.mq5',ok:true,ne:0,nw:2,at:Math.round(now/1000)-300,msg:['0 errors, 2 warnings']}]}]};
   ST.live={XAUUSDm:{at:now,state:'RUN',sym:'XAUUSDm',dg:3,dir:'BUY',lot:0.01,open:o,tp:0,bid:b,ask:b+0.2,sp:0.2,gapPx:3,mpl:(b-o)*1,
     hedges:[{n:1,o:3568.48,pl:9.08,lot:0.01,a:1},{n:2,o:3565.48,pl:6.08,lot:0.01,a:1},{n:3,o:3562.48,pl:3.08,lot:0.01,a:1},{n:4,o:3559.48,pl:0.08,lot:0.01,a:0}],
-    pend:[{n:5,p:3556.48},{n:6,p:3553.48},{n:7,p:3550.48},{n:8,p:3547.48},{n:9,p:3544.48}],banked:2.1,start:now-54*60000,nh:4,used:6,dd:-14.2,bal:4980.85,eq:4968.1}};
+    pend:[{n:5,p:3556.48},{n:6,p:3553.48},{n:7,p:3550.48},{n:8,p:3547.48},{n:9,p:3544.48}],banked:-6,start:now-54*60000,nh:4,used:6,dd:-14.2,bal:4980.85,eq:4968.1}};
   const L=ST.live.XAUUSDm;L.hpl=L.hedges.reduce((a,h)=>a+h.pl,0);L.tot=L.mpl+L.hpl;L.net=L.tot+L.banked;
+  {const sl=100*(0.01-0.04);L.tg={p:+(b+(2-L.net)/sl).toFixed(3),usd:2,tr:0,pk:L.net,net:L.net,sl:+(b+(-60-L.tot)/sl).toFixed(3),slUsd:60}}   // v2.6.0: EA v10.92 jaisa
   ST.events=[[now-60e3,'PERSONAL FX S6: HEDGE level 4 XAUUSDm SELL 0.01 @ 3559.480 | khule hedge 4 | sab milake $-6.40'],[now-9*60e3,'PERSONAL FX S6: LOCK XAUUSDm | 1 hedge band +$0.96 | baaki 3 hedge'],[now-54*60e3,'PERSONAL FX S6: naya cycle XAUUSDm BUY 0.02 @ 3571.480']].map(([t,m])=>({t,m}));
   const res=['TP','NET +$6','CYCLE TP +$3.12','BASKET TP +$5.04','TP','NET +$6','BASKET SL -$60.20'];
   ST.cycles=res.map((r,i)=>({start:now-(i+2)*3.1e6,end:now-(i+2)*3.1e6+2.2e6,sym:'XAUUSDm',dir:i%2?'SELL':'BUY',lot:0.01,open:3570-i*4,res:r,pl:r.includes('SL')?-60.2:r==='TP'?2:+(2+Math.random()).toFixed(2),dd:-(5+i*4),hedges:i}));
@@ -326,6 +339,40 @@ function vAage(L){
     <div style="margin-top:6px">${row('⬆️',up,'ऊपर')}${row('⬇️',dn,'नीचे')}</div>
     <div class="note" style="margin-top:6px">अंदाज़ा: pending भरना, lock, जोड़ी और EA के नियम गिने हैं; spread / slippage / बीच की हलचल नहीं — असली भाव 1–2 point आगे-पीछे। हर ~5 sec बदलता है।</div></div>`;
 }
+/* ---------- v2.6.0: 🎯 SAB BAND KAHAN ----------
+   EA v10.92+ live "tg" bhejta hai: p = jis bhaav par net = target (trail se pehle +$2 / trail me lock), sl = Basket SL bhaav.
+   Purana EA: app khud wahi seedhi line nikaalta hai: slope = K × disha × (main lot − hedge lot), bhaav = bid + (target − net) / slope. */
+function bandPts(L){
+  const c=cfgOf(),t=L.tg;
+  if(t&&isFinite(+t.p))return {src:'EA',p:+t.p>0?+t.p:0,usd:+t.usd,tr:+t.tr===1,pk:+t.pk||0,sl:+t.sl>0?+t.sl:0,slUsd:+t.slUsd||c.sl};
+  const gapPx=+L.gapPx||c.gap,K=c.gap/(0.01*gapPx),dm=L.dir==='BUY'?1:-1;
+  const hv=(L.hedges||[]).reduce((a,h)=>a+(+h.lot||c.hlot||0.01),0),slope=K*dm*((+L.lot||0)-hv);
+  if(!isFinite(slope)||Math.abs(slope)<1e-9)return {src:'APP',p:0,usd:c.net,tr:false,sl:0,slUsd:c.sl,flat:true};
+  const usd=+c.trail>0?+c.trail:(c.net>0?c.net:2),bid=+L.bid;
+  return {src:'APP',p:Math.max(0,bid+(usd-(+L.net))/slope),usd,tr:false,pk:0,sl:c.sl>0&&L.nh?Math.max(0,bid+(-c.sl-(+L.tot))/slope):0,slUsd:c.sl};
+}
+function vBand(L){
+  const c=cfgOf(),dg=L.dg||2,bid=+L.bid,B=bandPts(L);
+  const away=x=>{const d=x-bid;return (d>=0?'⬆️ ':'⬇️ ')+Math.abs(d).toFixed(dg)+(d>=0?' ऊपर':' नीचे')};
+  let h='<div class="card"><h3>🎯 सब trade कहाँ बंद होंगे</h3><div class="note">अभी भाव <b class="mono">'+bid.toFixed(dg)+'</b> · Net <b class="mono '+cls(L.net)+'">'+usd(L.net)+'</b></div>';
+  if(B.flat||!B.p)h+='<div class="band g"><div class="k">✅ सब बंद (profit)</div><div class="note" style="margin-top:2px">BUY और SELL का lot बराबर — भाव से net नहीं बदलता। अब बंद होगा lock / नया hedge भरने से; उसके बाद यहाँ भाव दिखेगा।</div></div>';
+  else{
+    const tw=B.tr?'Trail lock +$'+B.usd.toFixed(2)+' पर':'Net +$'+B.usd.toFixed(2)+' पर';
+    const tn=B.tr?'Trail चालू (peak $'+B.pk.toFixed(2)+') — भाव यहाँ लौटा तो सारे trade बंद, कम से कम +$'+B.usd.toFixed(2)+'।'
+      :(+c.trail>0?'यहाँ net +$'+B.usd.toFixed(2)+' → trail चालू; फिर peak से $'+(+c.tgap||0.5).toFixed(2)+' लौटा तो सारे trade बंद (कम से कम +$'+(+c.tmin||1.5).toFixed(2)+')।'
+        :'यहाँ पहुँचते ही सारे trade बंद (net +$'+B.usd.toFixed(2)+')।');
+    h+='<div class="band g"><div class="k">✅ सब बंद (profit) · '+away(B.p)+'</div><div class="px"><b class="mono pos">'+B.p.toFixed(dg)+'</b><span class="pos">'+tw+'</span></div><div class="note">'+tn+'</div></div>';
+  }
+  if(B.sl>0)h+='<div class="band r"><div class="k">🛑 Basket SL (loss) · '+away(B.sl)+'</div><div class="px"><b class="mono neg">'+B.sl.toFixed(dg)+'</b><span class="neg">−$'+(+B.slUsd||0).toFixed(0)+' पर सब बंद</span></div></div>';
+  else if(c.sl>0&&!L.nh)h+='<div class="note" style="margin-top:6px">🛑 Basket SL −$'+c.sl+': hedge खुलने पर भाव दिखेगा</div>';
+  if(B.p>0&&B.sl>0){
+    const lo=Math.min(B.p,B.sl,bid),hi=Math.max(B.p,B.sl,bid),pc=x=>(8+(x-lo)/((hi-lo)||1)*84).toFixed(1),rv=B.p<B.sl;
+    h+='<div class="rail'+(rv?' rv':'')+'"><div class="ln"></div><em style="left:'+pc(B.sl)+'%;color:var(--r)">SL</em><em style="left:'+pc(B.p)+'%;color:var(--g)">बंद ✅</em><i style="left:'+pc(bid)+'%"></i><em style="left:'+pc(bid)+'%;top:24px;color:var(--ink,#2a0f1f)">अभी</em></div><div style="height:10px"></div>';
+  }
+  h+='<div class="note" style="margin-top:6px">'+(B.src==='EA'?'EA का अपना हिसाब (chart पर हरी / लाल line वही)।':'App का हिसाब — EA v10.92 लगाओ तो EA का सटीक भाव दिखेगा।')
+    +' अभी के खुले trade पर; नया hedge / pending भरा या lock हुआ तो भाव बदलेगा — हर ~5 sec ताज़ा। Spread से 1–2 point आगे-पीछे।</div></div>';
+  return h;
+}
 function liveCard(L){
   const c=cfgOf(),dg=L.dg||2,price=L.dir==='BUY'?L.bid:L.ask,mainLoss=L.mpl<0;
   const head=`<div class="hero"><div class="r1"><span>${esc(L.sym)} · ${hm(L.start)} से (${dur(Date.now()-L.start)})</span><span class="dir">${L.dir} ${(+L.lot).toFixed(2)}</span></div>
@@ -335,7 +382,7 @@ function liveCard(L){
   if(!L.nh){const tpUsd=c.tp*(L.lot/0.01);bars=prog('Main TP तक',L.mpl,tpUsd,'g')+`<div class="note" style="margin-top:6px">कोई hedge नहीं — main अपने TP ${L.tp?(+L.tp).toFixed(dg):''} (+$${tpUsd.toFixed(0)}) पर बंद होगा</div>`}
   else{bars=prog('Net (पक्का + खुले) → cycle बंद',L.net,c.net,'g')+(mainLoss?prog('Basket (main घाटे में) → सब बंद',L.tot,c.basket):prog('Cycle (main फ़ायदे में) → सब बंद',L.tot,c.cycle))
     +(c.sl>0?prog('Basket SL तक',Math.min(0,L.tot),-c.sl,'r'):'')}
-  return head+`<div class="card"><h3>बंद होने के नियम</h3>${bars}</div>`+vAage(L);
+  return head+vBand(L)+`<div class="card"><h3>बंद होने के नियम</h3>${bars}</div>`+vAage(L);
 }
 
 function vLive(){
