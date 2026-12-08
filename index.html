@@ -17,6 +17,9 @@
 <title>S6 LIVE</title>
 <!--
   S6 LIVE v2.1.0 (2026-11-27) — PERSONAL FX v9.0 Strategy 6 (hedge ladder) ka mobile monitor (PWA).
+  v2.8.0: EA v10.95 DONO TARAF SEEDHI (hb cfg sym=1): niyam card me naya USER NIYAM, 🎯 card me agla seedhi pending,
+          LIVE me '⬆️ BUY सीढ़ी' card (live 'ups' / 'upend': har trade ka level, bhaav, $, lock chalu?).
+          🔮 andaaza BUY seedhi nahi ginta - sym mode me chetavni. hb.v ab asli EA version (pehle hamesha '10.6').
   v2.7.0: 🧾 LOG tab (EA v10.94): din chuno -> har trade khula / band, har pending (BUY LIMIT bhi) laga / bhara / hata,
           EA ki mukhya lines (PEHLA hedge, LOCK, UPAR, jodi), har 60 sec HAAL. Cycle chuno to sirf us cycle ka log.
           Experts tab ka screenshot bhejne ki zaroorat nahi.
@@ -170,7 +173,7 @@ textarea{width:100%;min-height:70px;border-radius:12px;border:1px solid var(--pk
 <div id="toast"></div>
 <script>
 'use strict';
-const VER='2.7.0';
+const VER='2.8.0';
 const DEF_FB='https://forexdiagnosis-default-rtdb.asia-southeast1.firebasedatabase.app';
 const LS='s6live_cfg', LSC='s6live_cache';
 const $=id=>document.getElementById(id);
@@ -206,13 +209,13 @@ async function get(path,q){const r=await fetch(url(path,q),{cache:'no-store'});i
 function demoData(){
   const now=Date.now(),o=3571.48,b=3559.2;
   ST.hb={at:now,v:'10.1',strat:6,ta:true,ea:true,conn:true,ping:38,ml:2490.5,fm:4768.3,liveOn:true,push:5,manual:true,bal:4980.85,eq:4968.1,cur:'USD',demo:true,
-    cfg:{tp:2,gap:3,hlot:0.01,basket:2,cycle:2,net:2,sl:60,lock:1,arm:2,ahead:5,b2:1,trail:2,tgap:0.5,tmin:1.5,kfh:1,ugap:3,u2:1},
+    cfg:{tp:2,gap:3,hlot:0.01,basket:2,cycle:2,net:2,sl:60,lock:1,arm:2,ahead:5,b2:1,trail:2,tgap:0.5,tmin:1.5,kfh:1,ugap:3,u2:0,sym:1},
     errs:[{t:now-42*60e3,m:'pending FAIL level 6 XAUUSDm @ 3553.480 [10016] Invalid stops'},{t:now-3*3600e3,m:'Firebase WebRequest error 5203'}],
     haal:Array.from({length:30},(_,i)=>({t:now-i*10e3,s:'XAUUSDm',o:+(-6.4+i*0.11).toFixed(2),b:2.1,n:+(-4.3+i*0.11).toFixed(2),h:4}))};
   ST.vps={v:'1.07',at:Math.round(now/1000)-70,commit:'303971f',err:'',terms:[{name:'MetaTrader 5 EXNESS',run:true,files:[{f:'PERSONAL FX v10.1 - GRID.mq5',ok:true,ne:0,nw:2,at:Math.round(now/1000)-300,msg:['0 errors, 2 warnings']}]}]};
   ST.live={XAUUSDm:{at:now,state:'RUN',sym:'XAUUSDm',dg:3,dir:'BUY',lot:0.01,open:o,tp:0,bid:b,ask:b+0.2,sp:0.2,gapPx:3,mpl:(b-o)*1,
     hedges:[{n:1,o:3568.48,pl:9.08,lot:0.01,a:1},{n:2,o:3565.48,pl:6.08,lot:0.01,a:1},{n:3,o:3562.48,pl:3.08,lot:0.01,a:1},{n:4,o:3559.48,pl:0.08,lot:0.01,a:0}],
-    pend:[{n:5,p:3556.48},{n:6,p:3553.48},{n:7,p:3550.48},{n:8,p:3547.48},{n:9,p:3544.48}],banked:-6,start:now-54*60000,nh:4,used:6,dd:-14.2,bal:4980.85,eq:4968.1}};
+    pend:[{n:5,p:3556.48},{n:6,p:3553.48},{n:7,p:3550.48},{n:8,p:3547.48},{n:9,p:3544.48}],ups:[{n:1,o:3574.48,pl:-15.28,lot:0.01,a:1}],upend:[{p:3577.48,lot:0.01}],banked:-6,start:now-54*60000,nh:4,used:6,dd:-14.2,bal:4980.85,eq:4968.1}};
   const L=ST.live.XAUUSDm;L.hpl=L.hedges.reduce((a,h)=>a+h.pl,0);L.tot=L.mpl+L.hpl;L.net=L.tot+L.banked;
   {const sl=100*(0.01-0.04);L.tg={p:+(b+(2-L.net)/sl).toFixed(3),usd:2,tr:0,pk:L.net,net:L.net,sl:+(b+(-60-L.tot)/sl).toFixed(3),slUsd:60}}   // v2.6.0: EA v10.92 jaisa
   ST.events=[[now-60e3,'PERSONAL FX S6: HEDGE level 4 XAUUSDm SELL 0.01 @ 3559.480 | khule hedge 4 | sab milake $-6.40'],[now-9*60e3,'PERSONAL FX S6: LOCK XAUUSDm | 1 hedge band +$0.96 | baaki 3 hedge'],[now-54*60e3,'PERSONAL FX S6: naya cycle XAUUSDm BUY 0.02 @ 3571.480']].map(([t,m])=>({t,m}));
@@ -344,6 +347,7 @@ function vAage(L){
     <div class="bl"><span>🛑 Basket SL: equity ≤</span><b class="mono neg">${slE!=null?usd0(slE):(c.sl>0?'(hedge खुलने पर)':'OFF')}</b></div>
     ${slE!=null?`<div class="note">अभी से $${(eq-slE).toFixed(2)} दूर · हर +$1 पक्का पर ये लाइन $1 ऊपर · ${slTxt}</div>`:''}
     <div style="margin-top:6px">${row('⬆️',up,'ऊपर')}${row('⬇️',dn,'नीचे')}</div>
+    ${+c.sym===1?'<div class="note" style="margin-top:6px">⚠️ EA v10.95 दोनों तरफ़ सीढ़ी: यह अंदाज़ा BUY सीढ़ी नहीं गिनता — ऊपर वाली लाइन से ज़्यादा भरोसा 🎯 card (EA का हिसाब) पर करें।</div>':''}
     <div class="note" style="margin-top:6px">अंदाज़ा: pending भरना, lock, जोड़ी और EA के नियम गिने हैं; spread / slippage / बीच की हलचल नहीं — असली भाव 1–2 point आगे-पीछे। हर ~5 sec बदलता है।</div></div>`;
 }
 /* ---------- v2.6.0: 🎯 SAB BAND KAHAN ----------
@@ -376,12 +380,25 @@ function vBand(L){
     const lo=Math.min(B.p,B.sl,bid),hi=Math.max(B.p,B.sl,bid),pc=x=>(8+(x-lo)/((hi-lo)||1)*84).toFixed(1),rv=B.p<B.sl;
     h+='<div class="rail'+(rv?' rv':'')+'"><div class="ln"></div><em style="left:'+pc(B.sl)+'%;color:var(--r)">SL</em><em style="left:'+pc(B.p)+'%;color:var(--g)">बंद ✅</em><i style="left:'+pc(bid)+'%"></i><em style="left:'+pc(bid)+'%;top:24px;color:var(--ink,#2a0f1f)">अभी</em></div><div style="height:10px"></div>';
   }
-  if(+c.kfh===1){const nh=(L.hedges||[]).length,ud=L.dir==='BUY'?'BUY':'SELL',hl=+c.hlot||0.01,two=+c.u2===1&&nh>=2;   // v2.6.1: EA v10.93
+  if(+c.kfh===1&&+c.sym===1){const ud=L.dir==='BUY'?'BUY':'SELL',up=(L.upend||[])[0];   // v2.8.0: EA v10.95
+    h+='<div class="note" style="margin-top:6px">⬆️ अगला '+ud+' सीढ़ी: '+(up?'<b class="mono">'+(+up.p).toFixed(dg)+'</b> पर '+(+up.lot||0.01).toFixed(2)+' lot (STOP)':(L.nh?'अभी नहीं — उस भाव पर सब '+ud+' profit में होने चाहिए':'पहला SELL खुलने के बाद'))+'</div>'}
+  else if(+c.kfh===1){const nh=(L.hedges||[]).length,ud=L.dir==='BUY'?'BUY':'SELL',hl=+c.hlot||0.01,two=+c.u2===1&&nh>=2;   // v2.6.1: EA v10.93
     h+='<div class="note" style="margin-top:6px">⬆️ अगला ऊपर वाला '+ud+' (+$'+(+c.ugap||3)+'): <b class="mono">'+(two?(2*hl).toFixed(2):hl.toFixed(2))+'</b> lot'
       +(two?' — '+nh+' hedge खुले, इसलिए दोगुना (v10.93)':(+c.u2===1?' — 2 hedge खुलें तो '+(2*hl).toFixed(2):''))+'</div>'}
   h+='<div class="note" style="margin-top:6px">'+(B.src==='EA'?'EA का अपना हिसाब (chart पर हरी / लाल line वही)।':'App का हिसाब — EA v10.92 लगाओ तो EA का सटीक भाव दिखेगा।')
     +' अभी के खुले trade पर; नया hedge / pending भरा या lock हुआ तो भाव बदलेगा — हर ~5 sec ताज़ा। Spread से 1–2 point आगे-पीछे।</div></div>';
   return h;
+}
+/* ---------- v2.8.0: ⬆️ BUY सीढ़ी (EA v10.95 live 'ups' / 'upend') ---------- */
+function vUps(L){
+  const c=cfgOf(),dg=L.dg||2,U=(L.ups||[]).slice().sort((a,b)=>(+a.n)-(+b.n)),P=L.upend||[],ud=L.dir==='BUY'?'BUY':'SELL';
+  if(+c.sym!==1&&!U.length)return '';
+  let h='<div class="card"><h3>⬆️ '+ud+' सीढ़ी ('+U.length+')</h3>';
+  if(!U.length)h+='<div class="note">अभी कोई सीढ़ी trade खुला नहीं।</div>';
+  U.forEach(u=>{h+='<div class="bl"><span>'+(+u.n>0?'level '+(+u.n):'ऊपर')+' · <b class="mono">'+(+u.o).toFixed(dg)+'</b> · '+(+u.lot).toFixed(2)+(+u.a===1?' · 🔒 lock चालू':'')+'</span><b class="mono '+cls(+u.pl)+'">'+usd(+u.pl)+'</b></div>'});
+  P.forEach(p=>{h+='<div class="bl"><span>⏳ pending '+ud+' STOP · <b class="mono">'+(+p.p).toFixed(dg)+'</b></span><b class="mono">'+(+p.lot||0.01).toFixed(2)+'</b></div>'});
+  if(+c.sym===1)h+='<div class="note" style="margin-top:6px">सबसे ऊपर वाला +$'+c.arm+' पार करे तो +$'+c.lock+' पर बंद; खुद न पहुँचे तो ऊपर के 2 मिलाकर +$'+c.lock+' पार करें, फिर +$'+c.lock+' पर दोनों बंद। Main पक्का — अकेला बंद नहीं।</div>';
+  return h+'</div>';
 }
 function liveCard(L){
   const c=cfgOf(),dg=L.dg||2,price=L.dir==='BUY'?L.bid:L.ask,mainLoss=L.mpl<0;
@@ -392,7 +409,7 @@ function liveCard(L){
   if(!L.nh){const tpUsd=c.tp*(L.lot/0.01);bars=prog('Main TP तक',L.mpl,tpUsd,'g')+`<div class="note" style="margin-top:6px">कोई hedge नहीं — main अपने TP ${L.tp?(+L.tp).toFixed(dg):''} (+$${tpUsd.toFixed(0)}) पर बंद होगा</div>`}
   else{bars=prog('Net (पक्का + खुले) → cycle बंद',L.net,c.net,'g')+(mainLoss?prog('Basket (main घाटे में) → सब बंद',L.tot,c.basket):prog('Cycle (main फ़ायदे में) → सब बंद',L.tot,c.cycle))
     +(c.sl>0?prog('Basket SL तक',Math.min(0,L.tot),-c.sl,'r'):'')}
-  return head+vBand(L)+`<div class="card"><h3>बंद होने के नियम</h3>${bars}</div>`+vAage(L);
+  return head+vBand(L)+vUps(L)+`<div class="card"><h3>बंद होने के नियम</h3>${bars}</div>`+vAage(L);
 }
 
 function vLive(){
@@ -448,7 +465,7 @@ function vRisk(){
     <div class="tile"><small>औसत drawdown</small><b class="mono neg">${usd(avg)}</b></div>
     <div class="tile"><small>Basket SL लगा</small><b class="mono">${sl}</b></div>
     <div class="tile"><small>Basket SL</small><b class="mono">${c.sl>0?'−$'+c.sl:'OFF'}</b></div></div></div>`}
-  h+=`<div class="card"><h3>नियम (EA setting)</h3><div class="note">Main TP $${c.tp} / 0.01 lot · gap $${c.gap} · hedge ${c.hlot||0.01} · lock +$${c.arm} → +$${c.lock} · basket +$${c.basket} · cycle +$${c.cycle} · net +$${c.net} · Basket SL ${c.sl>0?'−$'+c.sl:'OFF'}${+c.kfh===1?' · USER नियम: पहला hedge पक्का, ऊपर +$'+(+c.ugap||3)+' पर नया trade'+(+c.u2===1?' (2 hedge खुले हों तो '+(2*(+c.hlot||0.01)).toFixed(2)+' lot)':''):''} · pending आगे ${c.ahead}</div></div>`;
+  h+=`<div class="card"><h3>नियम (EA setting)</h3><div class="note">Main TP $${c.tp} / 0.01 lot · gap $${c.gap} · hedge ${c.hlot||0.01} · lock +$${c.arm} → +$${c.lock} · basket +$${c.basket} · cycle +$${c.cycle} · net +$${c.net} · Basket SL ${c.sl>0?'−$'+c.sl:'OFF'}${+c.kfh===1&&+c.sym===1?' · USER नियम v10.95: दोनों तरफ़ सीढ़ी — पहला SELL और main दोनों पक्के, BUY हर +$'+(+c.ugap||3)+' पर '+(+c.hlot||0.01)+' (तभी जब सब BUY profit में), सबसे ऊपर वाला +$'+c.arm+' → +$'+c.lock+' पर बंद, नहीं तो ऊपर के 2 की जोड़ी':+c.kfh===1?' · USER नियम: पहला hedge पक्का, ऊपर +$'+(+c.ugap||3)+' पर नया trade'+(+c.u2===1?' (2 hedge खुले हों तो '+(2*(+c.hlot||0.01)).toFixed(2)+' lot)':''):''} · pending आगे ${c.ahead}</div></div>`;
   return h;
 }
 
