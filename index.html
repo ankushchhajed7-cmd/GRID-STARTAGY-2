@@ -17,6 +17,9 @@
 <title>S6 LIVE</title>
 <!--
   S6 LIVE v2.1.0 (2026-11-27) — PERSONAL FX v9.0 Strategy 6 (hedge ladder) ka mobile monitor (PWA).
+  v2.9.0: 📒 CYCLE tab - chalu cycle ka kadam-dar-kadam hisaab (EA v10.94+ log se, EA badlav nahi): main ka bhaav = 100,
+          1 = 0.01 lot par $1. Har trade khula / band, kis bhaav par, us trade ka $, pakka kul (100 -> 101), us pal DD,
+          beech me bazaar kahan tak gaya + sabse bura DD (60 sec HAAL se). Koi cycle na chale to aakhri band cycle; naya lagte hi hat jaata.
   v2.8.0: EA v10.95 DONO TARAF SEEDHI (hb cfg sym=1): niyam card me naya USER NIYAM, 🎯 card me agla seedhi pending,
           LIVE me '⬆️ BUY सीढ़ी' card (live 'ups' / 'upend': har trade ka level, bhaav, $, lock chalu?).
           🔮 andaaza BUY seedhi nahi ginta - sym mode me chetavni. hb.v ab asli EA version (pehle hamesha '10.6').
@@ -43,7 +46,7 @@
   Pehle yahi repo GRID 2 (GridTrend S2) tha; wo account band, ab ye app S6 ke liye (purana code git history me).
   Data: Firebase /personalfx/s6live/<key>/ (EA v8.7 likhta hai): hb (balance, equity, setting), live/<pair>,
   events, cycles. FirebaseURL + FirebaseAuth + key sirf is phone ke localStorage me (kabhi commit nahi).
-  Tabs: LIVE · LADDER · RISK · HISTORY · CHECK · SETUP. Preview bina EA: ?demo=1
+  Tabs: LIVE · CYCLE · LADDER · RISK · HISTORY · CHECK · SETUP. Preview bina EA: ?demo=1
   CHECK ke liye /copytrade/vps (VPS Helper report, Bridge EA bhejta hai) bhi padhta hai - login / server kabhi nahi dikhata.
 -->
 <style>
@@ -59,6 +62,8 @@ body{font-family:'Poppins',system-ui,sans-serif;color:var(--ink);font-size:14px;
   background:radial-gradient(900px 520px at -10% -8%,#ffd3e8 0%,rgba(255,211,232,0) 60%),radial-gradient(700px 460px at 110% 10%,#ffe9f3 0%,rgba(255,233,243,0) 60%),#fff7fb}
 #app{max-width:520px;margin:0 auto;padding:calc(12px + env(safe-area-inset-top)) 14px 110px}
 .mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.cyr{display:grid;grid-template-columns:42px 20px 1fr 48px;gap:4px;padding:6px 0;border-bottom:1px solid var(--line);font-size:12px;align-items:start;word-break:break-word}
+.cyr .note{font-size:11px;line-height:1.5}.cyh{font-size:10.5px;color:var(--mut);font-weight:700;padding-top:0}.cym{background:var(--amL);border-radius:8px;padding:6px 4px}.cyn{background:var(--pkXL);border-radius:8px;padding:6px 4px;border-bottom:0}
 header{display:flex;align-items:center;gap:10px;margin-bottom:10px}
 .logo{width:42px;height:42px;border-radius:14px;background:linear-gradient(135deg,#ff7ab6,#e91e63 60%,#c2185b);color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 18px rgba(233,30,99,.3);font-size:15px}
 .tt{flex:1;min-width:0}.tt b{display:block;font-size:19px;letter-spacing:.5px}.tt small{color:var(--mut);font-size:11px}
@@ -132,8 +137,8 @@ input{width:100%;height:44px;border-radius:12px;border:1px solid var(--pkS);padd
 .rail em{position:absolute;top:-10px;font-style:normal;font-size:10px;font-weight:700;transform:translateX(-50%);white-space:nowrap;color:var(--mut)}
 .empty{text-align:center;padding:26px 10px;color:var(--mut);font-size:13px;line-height:1.7}
 .demo{background:var(--amL);color:var(--am);border:1px solid rgba(217,130,0,.35);border-radius:12px;padding:8px 12px;font-size:12px;font-weight:700;margin-bottom:10px;text-align:center}
-nav.bn{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:min(520px,100%);display:grid;grid-template-columns:repeat(7,1fr);gap:2px;padding:10px 6px calc(10px + env(safe-area-inset-bottom));background:rgba(255,247,251,.92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line)}
-nav.bn button{border:0;background:transparent;color:var(--mut);font-family:inherit;font-size:10.5px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;border-radius:12px}
+nav.bn{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:min(520px,100%);display:grid;grid-template-columns:repeat(8,1fr);gap:1px;padding:10px 4px calc(10px + env(safe-area-inset-bottom));background:rgba(255,247,251,.92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line)}
+nav.bn button{border:0;background:transparent;color:var(--mut);font-family:inherit;font-size:9.5px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;border-radius:12px}
 nav.bn button b{font-size:18px;font-weight:400}
 .cyw{display:flex;flex-wrap:wrap;gap:6px}.cyw button{border:1px solid var(--line);background:#fff;border-radius:10px;padding:6px 8px;font-family:inherit;font-size:11.5px;font-weight:700;white-space:nowrap;color:inherit}.cyw button.on{background:var(--pkL);color:var(--pk2);border-color:var(--pk2)}
 nav.bn button.on{color:var(--pk2);background:var(--pkL)}
@@ -173,7 +178,7 @@ textarea{width:100%;min-height:70px;border-radius:12px;border:1px solid var(--pk
 <div id="toast"></div>
 <script>
 'use strict';
-const VER='2.8.0';
+const VER='2.9.0';
 const DEF_FB='https://forexdiagnosis-default-rtdb.asia-southeast1.firebasedatabase.app';
 const LS='s6live_cfg', LSC='s6live_cache';
 const $=id=>document.getElementById(id);
@@ -225,7 +230,7 @@ function demoData(){
 
 async function load(full){
   if(DEMO){demoData();if(!ST.notes){ST.notes={};SEED.concat(SEED2,SEED3).forEach((x,i)=>ST.notes[x[0]]=seedObj(x,i*60))}
-    ST.err='';ST.at=Date.now();trackHits();if(!LG.list.length)demoLog();render();return}
+    ST.err='';ST.at=Date.now();trackHits();if(!LG.list.length)demoLog();if(!CY.list.length)demoCy();render();return}
   if(!base()){ST.err='Firebase URL नहीं';render();return}
   try{
     const [hb,live]=await Promise.all([get('hb'),get('live')]);
@@ -691,7 +696,7 @@ function vNotes(){
       :'<div class="empty">कोई point नहीं</div>'}
     <div class="note" style="margin-top:8px">हाल बदलने के लिए बटन दबाओ: खुला → अगले version में → हो गया। Firebase में सेव होता है, नया version बनाते समय यही सूची देखी जाएगी।</div></div>`;
 }
-const TABS=[['live','📡','LIVE'],['ladder','🪜','LADDER'],['risk','⚠️','RISK'],['history','📜','HISTORY'],['log','🧾','LOG'],['check','🩺','CHECK'],['setup','⚙️','SETUP']];
+const TABS=[['live','📡','LIVE'],['cycle','📒','CYCLE'],['ladder','🪜','LADDER'],['risk','⚠️','RISK'],['history','📜','HISTORY'],['log','🧾','LOG'],['check','🩺','CHECK'],['setup','⚙️','SETUP']];
 /* ---------- v2.7.0 🧾 LOG (EA v10.94: log/<IST din>/) ---------- */
 const LG={day:'',list:[],at:0,err:'',f:CFG.lf||'all',cy:''};
 const istDay=t=>new Date(t+19800000).toISOString().slice(0,10).replace(/-/g,'');
@@ -735,6 +740,109 @@ function vLog(){
     <div class="note" style="margin-top:6px">⏳ pending · 🟢🔴 trade खुला · ✅❌ trade बंद · 🤖 EA का फ़ैसला · 📣 push · 📊 हर 60 sec हाल। समय IST। ${S6LogHint()}</div></div>`;
   return h;
 }
+/* ---------- v2.9.0 📒 CYCLE: chalu cycle ka kadam-dar-kadam hisaab (EA v10.94+ log/<din>/ se, EA badlav nahi) ---------- */
+const CY={key:'',days:{},list:[],at:0,err:'',busy:false};
+function cyNow(){   // chalu cycle; koi nahi to aakhri band cycle (naya lagte hi hat jaata hai)
+  const r=runs().filter(x=>x.start).sort((a,b)=>b.start-a.start)[0];
+  if(r)return {run:true,sym:r.sym,start:+r.start,end:0,open:+r.open,dir:r.dir,L:r};
+  const c=(ST.cycles||[]).filter(x=>x&&x.start)[0];
+  return c?{run:false,sym:c.sym,start:+c.start,end:+c.end,open:+c.open,dir:c.dir,c}:null;
+}
+async function loadCy(){
+  const c=cyNow();CY.at=Date.now();if(!c){CY.list=[];CY.key='';return}
+  const key=c.sym+'_'+c.start;if(CY.key!==key){CY.key=key;CY.days={};CY.list=[]}
+  const endT=c.end||Date.now(),last=istDay(endT),today=istDay(Date.now()),ds=[];
+  for(let t=c.start-120000;t<endT+864e5;t+=864e5){const d=istDay(Math.min(t,endT));if(!ds.includes(d))ds.push(d)}
+  try{
+    await Promise.all(ds.slice(-10).map(async d=>{if(CY.days[d]&&d!==today&&d!==last)return;CY.days[d]=Object.values(await get('log/'+d)||{})}));
+    CY.list=[].concat(...Object.values(CY.days)).filter(x=>x&&x.s===c.sym&&(x.k==='D'||x.k==='H')&&x.t>=c.start-120000&&(!c.end||x.t<=c.end+120000)).sort((a,b)=>a.t-b.t);
+    CY.err='';
+  }catch(e){CY.err=e.message}
+}
+function cyContract(sym,list){   // 1 lot me bhaav $1 chale to kitne $ (band trades se, warna naam se)
+  const ins=new Map(),v=[];
+  for(const x of list){if(x.k!=='D')continue;
+    if(x.io==='in')ins.set(x.pos,x);
+    else{const a=ins.get(x.pos),dp=a?(x.p-a.p)*(a.d==='BUY'?1:-1)*x.v:0;if(a&&Math.abs(dp)>0&&Math.abs(x.pl)>=0.3){const k=x.pl/dp;if(k>0&&isFinite(k))v.push(k)}}}
+  if(v.length){v.sort((a,b)=>a-b);const m=v[v.length>>1],r=[1,5,10,100,1000,5000,100000].find(q=>Math.abs(m/q-1)<0.25);return r||m}
+  const s=String(sym).toUpperCase();
+  return /^(BTC|ETH|SOL|LTC|XRP|BCH|US30|US500|USTEC|NAS|DJ)/.test(s)?1:/^XAU/.test(s)?100:/^XAG/.test(s)?5000:100000;
+}
+function cyBuild(c){
+  const K=cyContract(c.sym,CY.list),f=K*0.01,P=p=>100+(p-c.open)*f;   // 100 wala paimana: main = 100, 1 = 0.01 lot par $1
+  const open=new Map(),rows=[];let bank=0,nIn=0,nOut=0,mainPos=null,firstH=false,seg=null,worst=null;
+  const tot=p=>{let t=0;for(const q of open.values())t+=(q.d==='BUY'?1:-1)*(p-q.p)*q.v*K;return t};
+  const hedgeSide=c.dir==='BUY'?'SELL':'BUY';
+  const name=x=>{const cm=String(x.c||'');
+    if(!mainPos&&x.d===c.dir&&Math.abs(P(x.p)-100)<0.6){mainPos=x.pos;return 'Main '+x.d}
+    if(/^PFX6U\d/.test(cm))return 'ऊपर सीढ़ी '+cm.slice(5);
+    if(/^PFX6H\d/.test(cm)||(x.d===hedgeSide&&/^PFX6H/.test(cm))){if(!firstH){firstH=true;return 'पहला hedge (पक्का)'}return 'नीचे सीढ़ी '+(cm.slice(5)||'')}
+    return cm?cm:'हाथ से';};
+  const flush=()=>{if(!seg)return;const lastDD=rows.length?rows[rows.length-1].dd:0;
+    if(seg.min<lastDD-0.5||seg.hi-seg.lo>=1)rows.push({k:'M',t:seg.t,lo:seg.lo,hi:seg.hi,dd:seg.min,ddp:seg.minP,ddt:seg.minT,bank});seg=null};
+  for(const x of CY.list){
+    if(x.k==='H'){if(x.tot==null||x.b==null)continue;const p=P(+x.b);
+      if(!seg)seg={t:x.t,lo:p,hi:p,min:+x.tot,minP:p,minT:x.t};
+      seg.lo=Math.min(seg.lo,p);seg.hi=Math.max(seg.hi,p);if(+x.tot<seg.min){seg.min=+x.tot;seg.minP=p;seg.minT=x.t}
+      if(!worst||+x.tot<worst.dd)worst={dd:+x.tot,p,t:x.t};continue}
+    flush();
+    let lbl,pl=null;
+    if(x.io==='in'){lbl=name(x);open.set(x.pos,{d:x.d,p:+x.p,v:+x.v,lbl,t:x.t});nIn++}
+    else{const q=open.get(x.pos);lbl=q?q.lbl:'पुराना trade';open.delete(x.pos);pl=+x.pl||0;bank+=pl;nOut++}
+    const dd=tot(+x.p);if(!worst||dd<worst.dd)worst={dd,p:P(+x.p),t:x.t};
+    rows.push({k:'D',t:x.t,io:x.io,d:x.d,v:+x.v,lbl,p:P(+x.p),pl,bank,dd,opn:open.size});
+  }
+  flush();
+  return {rows,K,P,bank,nIn,nOut,worst,open,mainPos};
+}
+function vCycle(){
+  const c=cyNow();
+  if(!DEMO&&!CY.busy&&(Date.now()-CY.at>10000||!c||CY.key!==c.sym+'_'+c.start)){CY.busy=true;loadCy().finally(()=>{CY.busy=false;if(CFG.tab==='cycle')render()})}
+  if(!c)return `<div class="card"><div class="empty">अभी कोई cycle नहीं चल रहा।<br>नया cycle शुरू होते ही यहाँ उसका कदम-दर-कदम हिसाब दिखेगा।</div></div>`;
+  if(CY.err)return `<div class="card"><div class="empty">⚠️ ${esc(CY.err==='PERM'?'Firebase ने मना किया — SETUP में Firebase Auth':CY.err)}</div></div>`;
+  if(!CY.at&&!CY.list.length)return `<div class="card"><div class="empty">हिसाब ला रहे हैं…</div></div>`;
+  const B=cyBuild(c),L=c.L,n2=v=>(+v).toFixed(2),pt=v=>(+v).toFixed(1);
+  const pre=c.run?(+L.banked||0)-B.bank:0;            // log shuru hone se pehle ka pakka (purane trade)
+  const base=100+(Math.abs(pre)>0.05?pre:0);
+  const dur=((c.end||Date.now())-c.start)/36e5,durT=dur>=24?(dur/24).toFixed(1)+' दिन':dur>=1?dur.toFixed(1)+' घंटे':Math.round(dur*60)+' मिनट';
+  const exactDD=c.run?+L.dd:+(c.c&&c.c.dd);
+  let h=`<div class="card"><h3>📒 ${c.run?'चालू cycle':'पिछला cycle (बंद)'} · ${esc(c.sym)} · main ${esc(c.dir)}</h3>
+    <div class="note" style="margin-bottom:8px">शुरू ${esc(hm(c.start))} IST · ${durT}${c.run?' से चल रहा':' चला'} · ${B.nIn} trade खुले · ${B.nOut} बंद</div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center">
+      <div><div class="note">पक्का (100 से)</div><b class="mono ${cls(base+B.bank-100)}">${n2(base+B.bank)}</b></div>
+      <div><div class="note">${c.run?'अभी खुला':'नतीजा'}</div><b class="mono ${cls(c.run?L.tot:c.c.pl)}">${c.run?usd(L.tot):usd(c.c.pl)}</b></div>
+      <div><div class="note">सबसे बुरा DD</div><b class="mono neg">${isNaN(exactDD)?(B.worst?usd(B.worst.dd):'—'):usd(exactDD)}</b></div>
+    </div>
+    ${c.run?'':`<div class="note" style="margin-top:6px">बंद: ${esc(c.c.res||'')} · ${esc(hm(c.end))} IST — नया cycle लगते ही यह हट जाएगा।</div>`}
+    <div class="note" style="margin-top:6px">पैमाना: main का भाव = <b>100</b>, 1 = 0.01 lot पर $1 (${esc(c.sym)} में भाव ${+(1/(B.K*0.01)).toPrecision(3)} चले तो 1)।</div></div>`;
+  if(!B.rows.length)return h+`<div class="card"><div class="empty">इस cycle का log नहीं मिला।<br>EA v10.94+ (S6_LogOn = true) चालू होने के बाद से हिसाब बनता है।</div></div>`;
+  let i=0;
+  const row=r=>{
+    if(r.k==='M')return `<div class="cyr cym"><span class="mono">${hm(r.t)}</span><span>📊</span><span>बाज़ार ${r.hi-r.lo<0.1?`<b class="mono">${pt(r.lo)}</b> पर`:`<b class="mono">${pt(r.lo)}</b> से <b class="mono">${pt(r.hi)}</b> के बीच घूमा`}${r.dd<-0.5?` · सबसे बुरा DD <b class="mono neg">${usd(r.dd)}</b> (${hm(r.ddt)}, भाव ${pt(r.ddp)})`:''}</span><span></span></div>`;
+    i++;const icon=r.io==='in'?(r.d==='BUY'?'🟢':'🔴'):(r.pl>=0?'✅':'❌');
+    return `<div class="cyr"><span class="mono">${hm(r.t)}</span><span>${icon}</span><span><b>${i}. ${r.io==='in'?'खुला':'बंद'} ${esc(r.d)} ${r.v.toFixed(2)}</b> · ${esc(r.lbl)}
+      <div class="note">${r.pl!=null?`इस trade का <b class="${cls(r.pl)}">${usd(r.pl)}</b> · `:''}पक्का <b class="mono">${n2(base+r.bank)}</b> · खुले ${r.opn} · DD <b class="mono ${cls(r.dd)}">≈${usd(r.dd)}</b></div></span>
+      <b class="mono" style="text-align:right">${pt(r.p)}</b></div>`};
+  const rows=B.rows.length>600?B.rows.slice(-600):B.rows;
+  h+=`<div class="card"><h3>कदम-दर-कदम · पुराना ऊपर, नया नीचे</h3>
+    <div class="cyr cyh"><span>समय</span><span></span><span>क्या हुआ</span><span style="text-align:right">भाव</span></div>
+    ${pre&&Math.abs(pre)>0.05?`<div class="note" style="padding:6px 0">log शुरू होने से पहले ${usd(pre)} पक्का हो चुका था (पुराने trade) — पक्का ${n2(base)} से शुरू।</div>`:''}
+    ${B.rows.length>600?`<div class="note">सिर्फ़ आख़िरी 600 line।</div>`:''}
+    ${rows.map(row).join('')}
+    ${c.run?`<div class="cyr cyn"><span class="mono">अभी</span><span>⏱</span><span><b>अभी का हाल</b><div class="note">पक्का <b class="mono">${n2(100+(+L.banked||0))}</b> · खुला <b class="${cls(L.tot)}">${usd(L.tot)}</b> · net <b class="${cls(L.net)}">${usd(L.net)}</b> · खुले trade ${1+(L.hedges||[]).length+(L.ups||[]).length}</div></span><b class="mono" style="text-align:right">${pt(B.P(+L.bid))}</b></div>`:''}
+    <div class="note" style="margin-top:8px">🟢🔴 trade खुला · ✅❌ trade बंद · 📊 दो trade के बीच बाज़ार (हर 60 sec वाले हाल से)। DD ≈ = उस पल के भाव पर खुले trades का कुल (spread छोड़कर); ऊपर वाला "सबसे बुरा DD" EA का सटीक है। समय IST।</div></div>`;
+  return h;
+}
+function demoCy(){
+  const L=ST.live.XAUUSDm,s=L.start,o=L.open,D=(m,io,d,p,pos,c,pl)=>({t:s+m*60000,k:'D',s:'XAUUSDm',io,d,p,v:0.01,pos,c,pl:pl||0}),
+    H=(m,b,tot)=>({t:s+m*60000,k:'H',s:'XAUUSDm',b,tot,net:tot,h:0});
+  CY.list=[D(0,'in','BUY',o,1,''),H(2,o-1.2,-1.4),D(4,'in','SELL',o-3,2,'PFX6H1'),H(6,o-4.4,-3.2),D(8,'in','SELL',o-6,3,'PFX6H2'),
+    H(10,o-7.6,-3.4),D(11,'in','SELL',o-9,4,'PFX6H3'),D(13,'in','SELL',o-12,5,'PFX6H4'),D(15,'in','SELL',o-15,6,'PFX6H5'),
+    D(17,'out','SELL',o-16.2,6,'PFX6H5',1.02),H(19,o-14.1,-3.1),D(21,'in','BUY',o+3,7,'PFX6U1'),H(23,o+4.1,-3.0),
+    D(25,'in','BUY',o+6,8,'PFX6U2'),D(27,'out','BUY',o+4.2,8,'PFX6U2',-1.9),H(30,o-2,-3.2),H(34,o-9.5,-12.4),H(40,o-12.3,-6),
+    D(44,'out','SELL',o-11,5,'PFX6H4',-5.12),H(50,L.bid,L.tot)];
+  CY.at=Date.now();CY.key='XAUUSDm_'+s;
+}
 function S6LogHint(){const v=ST.hb&&ST.hb.v;return v&&parseFloat(v)<10.94?'⚠️ EA v'+esc(v)+' — log के लिए v10.94 लगाओ।':''}
 function render(){
   status();
@@ -747,7 +855,7 @@ function render(){
     else if(!ST.hb)h+=`<div class="card"><div class="empty">EA का data अभी नहीं आया।<br>PERSONAL FX v10.1 (Strategy 6, S6_LiveOn = true) चालू करो।<br>SETUP में key "${esc(CFG.key)}" जाँचो।</div></div>`;
   }
   if(CFG.tab!=='setup')h+=banner();
-  h+=({live:vLive,ladder:vLadder,risk:vRisk,history:vHistory,log:vLog,check:vCheck,setup:vSetup}[CFG.tab]||vLive)();
+  h+=({live:vLive,ladder:vLadder,risk:vRisk,history:vHistory,log:vLog,cycle:vCycle,check:vCheck,setup:vSetup}[CFG.tab]||vLive)();
   $('main').innerHTML=h;
 }
 let timer=null;
