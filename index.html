@@ -17,6 +17,7 @@
 <title>S6 LIVE</title>
 <!--
   S6 LIVE v2.1.0 (2026-11-27) — PERSONAL FX v9.0 Strategy 6 (hedge ladder) ka mobile monitor (PWA).
+  v2.11.0: EA v10.98 HOLD (hb cfg hold=1): 🎯 card me HOLD chetavni (SL OFF), Basket/Net SL band chhupe, niyam card me HOLD.
   v2.10.1: EA v10.97 (lsl=0): seedhi -$ SL OFF dikhana (pehle 0 ko 3 maan leta tha), CYCLE me -$3 SL label sirf jab lsl>0.
   v2.10.0: EA v10.96 NIYAM L (hb cfg rl=1): niyam card me L, 🎯 card me Net SL (pakka + khule -$40) aur doori,
           seedhi card me -$3 / +$0.25 niyam, 📒 CYCLE me band trade ki wajah (-$3 SL / chhota munafa / lock +$1).
@@ -181,7 +182,7 @@ textarea{width:100%;min-height:70px;border-radius:12px;border:1px solid var(--pk
 <div id="toast"></div>
 <script>
 'use strict';
-const VER='2.10.1';
+const VER='2.11.0';
 const DEF_FB='https://forexdiagnosis-default-rtdb.asia-southeast1.firebasedatabase.app';
 const LS='s6live_cfg', LSC='s6live_cache';
 const $=id=>document.getElementById(id);
@@ -382,10 +383,11 @@ function vBand(L){
         :'यहाँ पहुँचते ही सारे trade बंद (net +$'+B.usd.toFixed(2)+')।');
     h+='<div class="band g"><div class="k">✅ सब बंद (profit) · '+away(B.p)+'</div><div class="px"><b class="mono pos">'+B.p.toFixed(dg)+'</b><span class="pos">'+tw+'</span></div><div class="note">'+tn+'</div></div>';
   }
-  if(B.sl>0)h+='<div class="band r"><div class="k">🛑 Basket SL (loss) · '+away(B.sl)+'</div><div class="px"><b class="mono neg">'+B.sl.toFixed(dg)+'</b><span class="neg">−$'+(+B.slUsd||0).toFixed(0)+' पर सब बंद</span></div></div>';
-  else if(c.sl>0&&!L.nh)h+='<div class="note" style="margin-top:6px">🛑 Basket SL −$'+c.sl+': hedge खुलने पर भाव दिखेगा</div>';
-  if(+c.rl===1&&+c.nsl>0){const nt=+L.net||0;h+='<div class="band r"><div class="k">🛑 Net SL (नियम L) · पक्का + खुले</div><div class="px"><b class="mono neg">−$'+(+c.nsl).toFixed(0)+'</b><span>अभी net <b class="mono '+cls(nt)+'">'+usd(nt)+'</b> · दूरी $'+Math.max(0,+c.nsl+nt).toFixed(2)+'</span></div></div>'}   // v2.10.0
-  if(B.p>0&&B.sl>0){
+  if(+c.hold===1)h+='<div class="band r"><div class="k">⚠️ HOLD (v10.98) · कोई trade अकेली बंद नहीं</div><div class="note">सब खुली trades मिलाकर +$'+(+c.htp||2)+' होते ही सब बंद · हर $'+(+c.hgap||2)+' पर नई trade · SL '+(+c.hsl>0?'−$'+(+c.hsl):'<b class="neg">OFF</b> (DD की कोई सीमा नहीं)')+'</div></div>';   // v2.11.0
+  if(B.sl>0&&+c.hold!==1)h+='<div class="band r"><div class="k">🛑 Basket SL (loss) · '+away(B.sl)+'</div><div class="px"><b class="mono neg">'+B.sl.toFixed(dg)+'</b><span class="neg">−$'+(+B.slUsd||0).toFixed(0)+' पर सब बंद</span></div></div>';
+  else if(c.sl>0&&!L.nh&&+c.hold!==1)h+='<div class="note" style="margin-top:6px">🛑 Basket SL −$'+c.sl+': hedge खुलने पर भाव दिखेगा</div>';
+  if(+c.rl===1&&+c.nsl>0&&+c.hold!==1){const nt=+L.net||0;h+='<div class="band r"><div class="k">🛑 Net SL (नियम L) · पक्का + खुले</div><div class="px"><b class="mono neg">−$'+(+c.nsl).toFixed(0)+'</b><span>अभी net <b class="mono '+cls(nt)+'">'+usd(nt)+'</b> · दूरी $'+Math.max(0,+c.nsl+nt).toFixed(2)+'</span></div></div>'}   // v2.10.0
+  if(B.p>0&&B.sl>0&&+c.hold!==1){
     const lo=Math.min(B.p,B.sl,bid),hi=Math.max(B.p,B.sl,bid),pc=x=>(8+(x-lo)/((hi-lo)||1)*84).toFixed(1),rv=B.p<B.sl;
     h+='<div class="rail'+(rv?' rv':'')+'"><div class="ln"></div><em style="left:'+pc(B.sl)+'%;color:var(--r)">SL</em><em style="left:'+pc(B.p)+'%;color:var(--g)">बंद ✅</em><i style="left:'+pc(bid)+'%"></i><em style="left:'+pc(bid)+'%;top:24px;color:var(--ink,#2a0f1f)">अभी</em></div><div style="height:10px"></div>';
   }
@@ -406,7 +408,8 @@ function vUps(L){
   if(!U.length)h+='<div class="note">अभी कोई सीढ़ी trade खुला नहीं।</div>';
   U.forEach(u=>{h+='<div class="bl"><span>'+(+u.n>0?'level '+(+u.n):'ऊपर')+' · <b class="mono">'+(+u.o).toFixed(dg)+'</b> · '+(+u.lot).toFixed(2)+(+u.a===1?' · 🔒 lock चालू':'')+'</span><b class="mono '+cls(+u.pl)+'">'+usd(+u.pl)+'</b></div>'});
   P.forEach(p=>{h+='<div class="bl"><span>⏳ pending '+ud+' STOP · <b class="mono">'+(+p.p).toFixed(dg)+'</b></span><b class="mono">'+(+p.lot||0.01).toFixed(2)+'</b></div>'});
-  if(+c.rl===1)h+='<div class="note" style="margin-top:6px">नियम L: '+((c.lsl!=null&&c.lsl!==''?+c.lsl:3)>0?'हर सीढ़ी trade −$'+(c.lsl!=null&&c.lsl!==''?+c.lsl:3)+' पर बंद (फँसेगा नहीं)':'सीढ़ी trade −$ पर नहीं कटेगी (रुकेगी)')+' · +$'+(+c.sa||0.5)+' दिखा तो कम से कम +$'+(+c.sk||0.25)+' · +$'+c.arm+' पार तो +$'+c.lock+'।</div>';
+  if(+c.hold===1)h+='<div class="note" style="margin-top:6px">HOLD: ये सीढ़ी trade अकेली बंद नहीं होगी — सब मिलाकर +$'+(+c.htp||2)+' पर सब एक साथ बंद।</div>';
+  else if(+c.rl===1)h+='<div class="note" style="margin-top:6px">नियम L: '+((c.lsl!=null&&c.lsl!==''?+c.lsl:3)>0?'हर सीढ़ी trade −$'+(c.lsl!=null&&c.lsl!==''?+c.lsl:3)+' पर बंद (फँसेगा नहीं)':'सीढ़ी trade −$ पर नहीं कटेगी (रुकेगी)')+' · +$'+(+c.sa||0.5)+' दिखा तो कम से कम +$'+(+c.sk||0.25)+' · +$'+c.arm+' पार तो +$'+c.lock+'।</div>';
   if(+c.sym===1)h+='<div class="note" style="margin-top:6px">सबसे ऊपर वाला +$'+c.arm+' पार करे तो +$'+c.lock+' पर बंद; खुद न पहुँचे तो ऊपर के 2 मिलाकर +$'+c.lock+' पार करें, फिर +$'+c.lock+' पर दोनों बंद। Main पक्का — अकेला बंद नहीं।</div>';
   return h+'</div>';
 }
@@ -475,7 +478,7 @@ function vRisk(){
     <div class="tile"><small>औसत drawdown</small><b class="mono neg">${usd(avg)}</b></div>
     <div class="tile"><small>Basket SL लगा</small><b class="mono">${sl}</b></div>
     <div class="tile"><small>Basket SL</small><b class="mono">${c.sl>0?'−$'+c.sl:'OFF'}</b></div></div></div>`}
-  h+=`<div class="card"><h3>नियम (EA setting)</h3><div class="note">Main TP $${c.tp} / 0.01 lot · gap $${c.gap} · hedge ${c.hlot||0.01} · lock +$${c.arm} → +$${c.lock} · basket +$${c.basket} · cycle +$${c.cycle} · net +$${c.net} · Basket SL ${c.sl>0?'−$'+c.sl:'OFF'}${+c.rl===1?' · <b>नियम L</b>: हर सीढ़ी trade (main और पहला SELL छोड़कर, दोनों तरफ़) '+((c.lsl!=null&&c.lsl!==''?+c.lsl:3)>0?'−$'+(c.lsl!=null&&c.lsl!==''?+c.lsl:3)+' पर बंद':'−$ SL बंद (v10.97, रुकेगी)')+' · +$'+(+c.sa||0.5)+' दिखा और +$'+c.arm+' तक नहीं गया तो पलटने पर +$'+(+c.sk||0.25)+' पर बंद · +$'+c.arm+' पार तो +$'+c.lock+' · cycle net (पक्का + खुले) −$'+(+c.nsl||40)+' पर सब बंद':''}${+c.kfh===1&&+c.sym===1?' · USER नियम v10.95: दोनों तरफ़ सीढ़ी — पहला SELL और main दोनों पक्के, BUY हर +$'+(+c.ugap||3)+' पर '+(+c.hlot||0.01)+' (तभी जब सब BUY profit में), सबसे ऊपर वाला +$'+c.arm+' → +$'+c.lock+' पर बंद, नहीं तो ऊपर के 2 की जोड़ी':+c.kfh===1?' · USER नियम: पहला hedge पक्का, ऊपर +$'+(+c.ugap||3)+' पर नया trade'+(+c.u2===1?' (2 hedge खुले हों तो '+(2*(+c.hlot||0.01)).toFixed(2)+' lot)':''):''} · pending आगे ${c.ahead}</div></div>`;
+  h+=`<div class="card"><h3>नियम (EA setting)</h3><div class="note">Main TP $${c.tp} / 0.01 lot · gap $${c.gap} · hedge ${c.hlot||0.01} · lock +$${c.arm} → +$${c.lock} · basket +$${c.basket} · cycle +$${c.cycle} · net +$${c.net} · Basket SL ${c.sl>0?'−$'+c.sl:'OFF'}${+c.hold===1?' · <b>HOLD (v10.98) चालू</b>: main से −$'+c.gap+' पर पहला उल्टा, फिर दोनों तरफ़ हर $'+(+c.hgap||2)+' पर नई 0.01 · कोई trade अकेली बंद नहीं · सब खुली मिलाकर +$'+(+c.htp||2)+' पर सब बंद · SL '+(+c.hsl>0?'−$'+(+c.hsl):'OFF')+' (नीचे के नियम L / basket SL HOLD में लागू नहीं)':''}${+c.rl===1?' · <b>नियम L</b>: हर सीढ़ी trade (main और पहला SELL छोड़कर, दोनों तरफ़) '+((c.lsl!=null&&c.lsl!==''?+c.lsl:3)>0?'−$'+(c.lsl!=null&&c.lsl!==''?+c.lsl:3)+' पर बंद':'−$ SL बंद (v10.97, रुकेगी)')+' · +$'+(+c.sa||0.5)+' दिखा और +$'+c.arm+' तक नहीं गया तो पलटने पर +$'+(+c.sk||0.25)+' पर बंद · +$'+c.arm+' पार तो +$'+c.lock+' · cycle net (पक्का + खुले) −$'+(+c.nsl||40)+' पर सब बंद':''}${+c.kfh===1&&+c.sym===1?' · USER नियम v10.95: दोनों तरफ़ सीढ़ी — पहला SELL और main दोनों पक्के, BUY हर +$'+(+c.ugap||3)+' पर '+(+c.hlot||0.01)+' (तभी जब सब BUY profit में), सबसे ऊपर वाला +$'+c.arm+' → +$'+c.lock+' पर बंद, नहीं तो ऊपर के 2 की जोड़ी':+c.kfh===1?' · USER नियम: पहला hedge पक्का, ऊपर +$'+(+c.ugap||3)+' पर नया trade'+(+c.u2===1?' (2 hedge खुले हों तो '+(2*(+c.hlot||0.01)).toFixed(2)+' lot)':''):''} · pending आगे ${c.ahead}</div></div>`;
   return h;
 }
 
@@ -794,7 +797,7 @@ function cyBuild(c){
     let lbl,pl=null;
     if(x.io==='in'){lbl=name(x);open.set(x.pos,{d:x.d,p:+x.p,v:+x.v,lbl,t:x.t});nIn++}
     else{const q=open.get(x.pos);lbl=q?q.lbl:'पुराना trade';open.delete(x.pos);pl=+x.pl||0;bank+=pl;nOut++;
-      if(+cfgOf().rl===1&&q&&!/^Main|पहला/.test(lbl)){const f=(+x.v||0.01)/0.01;const lc=cfgOf().lsl;lbl+=(lc==null||lc===''||+lc>0)&&pl<=-2.5*f?' · −$'+(lc==null||lc===''?3:+lc)+' SL (नियम L)':pl>0&&pl<0.7*f?' · छोटा मुनाफ़ा (नियम L)':pl>=0.7*f&&pl<1.6*f?' · lock +$1':''}}
+      if(+cfgOf().rl===1&&+cfgOf().hold!==1&&q&&!/^Main|पहला/.test(lbl)){const f=(+x.v||0.01)/0.01;const lc=cfgOf().lsl;lbl+=(lc==null||lc===''||+lc>0)&&pl<=-2.5*f?' · −$'+(lc==null||lc===''?3:+lc)+' SL (नियम L)':pl>0&&pl<0.7*f?' · छोटा मुनाफ़ा (नियम L)':pl>=0.7*f&&pl<1.6*f?' · lock +$1':''}}
     const dd=tot(+x.p);if(!worst||dd<worst.dd)worst={dd,p:P(+x.p),t:x.t};
     rows.push({k:'D',t:x.t,io:x.io,d:x.d,v:+x.v,lbl,p:P(+x.p),pl,bank,dd,opn:open.size});
   }
